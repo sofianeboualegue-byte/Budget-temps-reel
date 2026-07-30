@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Budget temps réel</title>
+<meta name="theme-color" content="#2F5D50">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --teal:#2F5D50;
+    --teal-dark:#20413A;
+    --gold:#B08D57;
+    --gold-soft:#E8DAC4;
+    --ivory:#F7F3EC;
+    --ink:#23241F;
+    --ink-soft:#6B6B63;
+    --coral:#B65C4A;
+    --sage:#7C9A82;
+    --line:#E4DED0;
+    --white:#FFFEFB;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ivory);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    max-width:480px;
+    margin:0 auto;
+    padding:18px 16px 40px;
+  }
+  .header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:16px;
+  }
+  .header h1{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:22px;
+    font-weight:700;
+    color:var(--teal-dark);
+    margin:0 0 2px 0;
+    letter-spacing:-0.3px;
+  }
+  .header p{
+    margin:0;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+  .gear{
+    width:34px;height:34px;border-radius:50%;
+    background:var(--white);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;flex-shrink:0;
+  }
+  .gear svg{width:17px;height:17px;stroke:var(--teal-dark);}
+
+  /* flow ribbon */
+  .ribbon-card{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:16px 16px 14px;
+    margin-bottom:14px;
+  }
+  .ribbon-label{
+    display:flex;justify-content:space-between;
+    font-size:11.5px;color:var(--ink-soft);
+    margin-bottom:8px;
+    text-transform:uppercase;letter-spacing:0.4px;
+  }
+  .ribbon{
+    height:22px;
+    border-radius:11px;
+    background:var(--gold-soft);
+    overflow:hidden;
+    display:flex;
+    position:relative;
+  }
+  .ribbon-cut-patrimoine{background:var(--gold);height:100%;transition:width .4s ease;}
+  .ribbon-cut-dette{background:var(--coral);height:100%;transition:width .4s ease;}
+  .ribbon-fill{background:var(--teal);height:100%;transition:width .4s ease;}
+  .ribbon-legend{
+    display:flex;gap:14px;margin-top:8px;font-size:11px;color:var(--ink-soft);flex-wrap:wrap;
+  }
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;}
+
+  .balance-row{
+    display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;
+  }
+  .balance-card{
+    flex:1 1 140px;
+    min-width:140px;
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:14px 14px;
+  }
+  .balance-card .lbl{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.3px;}
+  .balance-card .val{
+    font-family:"Courier New",monospace;
+    font-size:19px;font-weight:700;color:var(--teal-dark);
+    margin-top:4px;letter-spacing:-0.5px;
+  }
+  .balance-card.gold .val{color:var(--gold);}
+  .balance-card.coral .val{color:var(--coral);}
+
+  .buffer-wrap{margin-top:10px;}
+  .buffer-track{
+    height:6px;background:var(--gold-soft);border-radius:3px;overflow:hidden;
+  }
+  .buffer-fill{height:100%;background:var(--sage);transition:width .4s ease;}
+  .buffer-txt{font-size:10.5px;color:var(--ink-soft);margin-top:5px;}
+
+  /* entry card */
+  .entry-card{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .toggle{
+    display:flex;background:var(--ivory);border-radius:12px;padding:3px;margin-bottom:14px;flex-wrap:wrap;
+  }
+  .toggle button{
+    flex:1;border:none;background:transparent;padding:9px 0;border-radius:10px;
+    font-size:12.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;
+    font-family:inherit;min-width:70px;
+  }
+  .toggle button.active.expense{background:var(--coral);color:white;}
+  .toggle button.active.income{background:var(--teal);color:white;}
+  .toggle button.active.savings{background:var(--gold);color:white;}
+  .toggle button.active.debt{background:var(--sage);color:white;}
+
+  .who-toggle button{font-size:12.5px;}
+
+  .amount-wrap{
+    display:flex;align-items:baseline;justify-content:center;gap:6px;
+    padding:14px 0 6px;
+  }
+  .amount-wrap input{
+    border:none;background:transparent;
+    font-family:"Courier New",monospace;
+    font-size:40px;font-weight:700;color:var(--ink);
+    width:220px;text-align:right;outline:none;
+  }
+  .amount-wrap span{font-size:16px;color:var(--ink-soft);font-weight:600;}
+
+  .alloc-box{
+    background:var(--ivory);border:1px solid var(--line);border-radius:12px;
+    padding:12px 12px 10px;margin:4px 0 12px;
+  }
+  .alloc-title{font-size:11.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.3px;margin-bottom:8px;}
+  .alloc-row{display:flex;gap:8px;margin-bottom:8px;}
+  .alloc-field{flex:1;}
+  .alloc-field label{display:block;font-size:11px;color:var(--ink-soft);margin-bottom:3px;}
+  .alloc-field input{
+    width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 8px;
+    font-size:13.5px;font-family:"Courier New",monospace;background:var(--white);color:var(--ink);
+  }
+  .alloc-dispo{font-size:12px;color:var(--ink-soft);text-align:right;}
+  .alloc-dispo b{color:var(--teal-dark);font-family:"Courier New",monospace;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 12px;}
+  .chip{
+    padding:7px 12px;border-radius:20px;border:1px solid var(--line);
+    background:var(--ivory);font-size:12.5px;color:var(--ink);cursor:pointer;
+    font-family:inherit;
+  }
+  .chip.active{background:var(--teal);color:white;border-color:var(--teal);}
+
+  .note-input{
+    width:100%;border:1px solid var(--line);border-radius:10px;
+    padding:9px 11px;font-size:13.5px;font-family:inherit;color:var(--ink);
+    resize:none;background:var(--ivory);
+  }
+  .note-input:focus{outline:1px solid var(--teal);}
+
+  .nudge{
+    border-radius:10px;padding:10px 12px;font-size:12.5px;margin:10px 0;
+    display:none;
+  }
+  .nudge.mid{background:#FBF3E4;color:#8A6D2F;display:block;}
+  .nudge.high{background:#F7E9E5;color:var(--coral);display:block;}
+
+  .save-btn{
+    width:100%;border:none;border-radius:12px;padding:13px 0;
+    font-size:15px;font-weight:700;color:white;cursor:pointer;
+    font-family:inherit;margin-top:4px;
+  }
+  .save-btn.expense{background:var(--coral);}
+  .save-btn.income{background:var(--teal);}
+  .save-btn.savings{background:var(--gold);}
+  .save-btn.debt{background:var(--sage);}
+
+  .toast{
+    position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:white;padding:9px 18px;border-radius:20px;
+    font-size:12.5px;opacity:0;transition:opacity .3s ease;pointer-events:none;
+    z-index:20;max-width:90%;text-align:center;
+  }
+  .toast.show{opacity:0.92;}
+
+  /* history */
+  .history{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:14px 16px;}
+  .history h2{font-size:13px;margin:0 0 10px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.4px;font-weight:700;}
+  .tx-row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;
+  }
+  .tx-row:last-child{border-bottom:none;}
+  .tx-left{display:flex;flex-direction:column;}
+  .tx-cat{font-weight:600;color:var(--ink);}
+  .tx-note{font-size:11.5px;color:var(--ink-soft);}
+  .tx-amt{font-family:"Courier New",monospace;font-weight:700;}
+  .tx-amt.expense{color:var(--coral);}
+  .tx-amt.income{color:var(--teal);}
+  .tx-amt.savings{color:var(--gold);}
+  .tx-amt.debt{color:var(--sage);}
+  .tx-del{border:none;background:none;color:var(--ink-soft);font-size:16px;cursor:pointer;padding:0 0 0 10px;}
+  .empty{color:var(--ink-soft);font-size:12.5px;text-align:center;padding:10px 0;}
+
+  /* settings panel */
+  .overlay{
+    position:fixed;inset:0;background:rgba(35,36,31,0.4);display:none;
+    align-items:flex-end;justify-content:center;z-index:10;
+  }
+  .overlay.show{display:flex;}
+  .panel{
+    background:var(--ivory);width:100%;max-width:480px;border-radius:20px 20px 0 0;
+    padding:20px 18px 26px;max-height:82vh;overflow-y:auto;
+  }
+  .panel h2{font-family:Georgia,serif;color:var(--teal-dark);margin:0 0 14px;font-size:18px;}
+  .panel h3{font-family:Georgia,serif;color:var(--teal-dark);margin:20px 0 10px;font-size:15px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:5px;}
+  .field input{
+    width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+    font-size:14px;font-family:"Courier New",monospace;background:var(--white);color:var(--ink);
+  }
+  .field input[type="text"]{font-family:inherit;}
+  .field .hint{font-size:11px;color:var(--ink-soft);margin-top:4px;}
+  .pct-row{display:flex;gap:8px;align-items:center;}
+  .pct-row .field{flex:1;margin-bottom:0;}
+  .pct-readout{font-size:11px;color:var(--ink-soft);margin-top:8px;}
+
+  .cat-type-toggle{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .cat-type-toggle button{
+    border:1px solid var(--line);background:var(--white);border-radius:20px;padding:6px 12px;
+    font-size:12px;color:var(--ink-soft);cursor:pointer;font-family:inherit;
+  }
+  .cat-type-toggle button.active{background:var(--teal-dark);color:white;border-color:var(--teal-dark);}
+  .cat-chip{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:6px 8px 6px 12px;border-radius:20px;border:1px solid var(--line);
+    background:var(--white);font-size:12px;color:var(--ink);margin:0 6px 6px 0;
+  }
+  .cat-chip button{
+    border:none;background:var(--line);color:var(--ink-soft);border-radius:50%;
+    width:16px;height:16px;line-height:16px;text-align:center;font-size:11px;cursor:pointer;padding:0;
+  }
+  .cat-add-row{display:flex;gap:8px;margin-top:6px;}
+  .cat-add-row input{flex:1;}
+  .cat-add-row button{
+    border:none;background:var(--teal);color:white;border-radius:10px;padding:0 14px;
+    font-size:13px;cursor:pointer;font-family:inherit;
+  }
+
+  .io-row{display:flex;gap:10px;margin-top:6px;}
+  .io-row button{
+    flex:1;border:1px solid var(--line);background:var(--white);border-radius:10px;
+    padding:10px 0;font-size:13px;font-weight:600;color:var(--teal-dark);cursor:pointer;font-family:inherit;
+  }
+
+  .panel-close{
+    width:100%;border:none;border-radius:12px;padding:12px 0;background:var(--teal);
+    color:white;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;margin-top:6px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div>
+      <h1>Budget temps réel</h1>
+      <p id="monthLabel">—</p>
+    </div>
+    <div class="gear" id="gearBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </div>
+  </div>
+
+  <div class="ribbon-card" id="reviewBanner" style="display:none;background:var(--gold-soft);border:none;">
+    <div class="ribbon-label" style="color:var(--teal-dark);text-transform:none;font-size:13px;font-weight:600;" id="reviewText">—</div>
+    <button class="save-btn income" style="margin-top:8px;padding:9px 0;font-size:13px;" id="reviewDoneBtn">Vu, marquer comme fait</button>
+  </div>
+
+  <div class="ribbon-card">
+    <div class="ribbon-label"><span>Revenus du mois</span><span id="ribbonTotal">0 SAR</span></div>
+    <div class="ribbon">
+      <div class="ribbon-cut-patrimoine" id="ribbonPatrimoine" style="width:0%"></div>
+      <div class="ribbon-cut-dette" id="ribbonDette" style="width:0%"></div>
+      <div class="ribbon-fill" id="ribbonFill" style="width:0%"></div>
+    </div>
+    <div class="ribbon-legend">
+      <span><span class="dot" style="background:var(--gold)"></span>Patrimoine</span>
+      <span><span class="dot" style="background:var(--coral)"></span>Dette</span>
+      <span><span class="dot" style="background:var(--teal)"></span>Disponible</span>
+    </div>
+  </div>
+
+  <div class="balance-row">
+    <div class="balance-card">
+      <div class="lbl">Solde disponible</div>
+      <div class="val" id="soldeDispo">0 SAR</div>
+    </div>
+    <div class="balance-card gold">
+      <div class="lbl">Patrimoine cumulé</div>
+      <div class="val" id="patrimoineVal">0 SAR</div>
+      <div class="buffer-wrap" id="bufferWrap">
+        <div class="buffer-track"><div class="buffer-fill" id="bufferFill" style="width:0%"></div></div>
+        <div class="buffer-txt" id="bufferTxt">Renseigne tes charges fixes dans les réglages</div>
+      </div>
+    </div>
+    <div class="balance-card coral">
+      <div class="lbl">Remboursement dette</div>
+      <div class="val" id="detteVal">0 SAR</div>
+      <div class="buffer-wrap" id="bufferWrapDebt">
+        <div class="buffer-track"><div class="buffer-fill" id="bufferFillDebt" style="width:0%"></div></div>
+        <div class="buffer-txt" id="bufferTxtDebt">Renseigne l'objectif de dette dans les réglages</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="entry-card">
+    <div class="toggle who-toggle" id="whoToggle" style="margin-bottom:10px;"></div>
+    <div class="toggle" id="typeToggle">
+      <button class="expense active" data-type="expense">Dépense</button>
+      <button class="income" data-type="income">Revenu</button>
+      <button class="savings" data-type="savings">Épargne</button>
+      <button class="debt" data-type="debt">Dette</button>
+    </div>
+
+    <div class="amount-wrap">
+      <input type="number" inputmode="decimal" id="amountInput" placeholder="0">
+      <span>SAR</span>
+    </div>
+
+    <div class="alloc-box" id="allocBox" style="display:none;">
+      <div class="alloc-title">Répartition de ce revenu</div>
+      <div class="alloc-row">
+        <div class="alloc-field">
+          <label>Vers patrimoine</label>
+          <input type="number" inputmode="decimal" id="allocPatrimoine">
+        </div>
+        <div class="alloc-field">
+          <label>Vers dette</label>
+          <input type="number" inputmode="decimal" id="allocDette">
+        </div>
+      </div>
+      <div class="alloc-dispo">Vers disponible : <b id="allocDispoOut">0 SAR</b></div>
+    </div>
+
+    <div class="chips" id="chipRow"></div>
+    <select class="note-input" id="moreCatSelect" style="margin-bottom:10px;">
+      <option value="">Plus de catégories…</option>
+    </select>
+
+    <textarea class="note-input" id="noteInput" rows="1" placeholder="Description courte (optionnel)"></textarea>
+
+    <div class="nudge mid" id="nudgeMid">Montant moyen. Ajoute deux ou trois mots de contexte avant de valider.</div>
+    <div class="nudge high" id="nudgeHigh">Grosse dépense. Si tu peux, laisse passer 48 heures avant de trancher.</div>
+
+    <button class="save-btn expense" id="saveBtn">Enregistrer la dépense</button>
+  </div>
+
+  <div class="history" style="margin-bottom:14px;">
+    <h2>Répartition du mois par catégorie</h2>
+    <div id="catBreakdown"><div class="empty">Rien encore ce mois-ci</div></div>
+  </div>
+
+  <div class="history">
+    <h2>Dernières écritures</h2>
+    <div id="txList"><div class="empty">Rien encore ce mois-ci</div></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">Enregistré</div>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2>Réglages</h2>
+
+    <h3>Répartition automatique du revenu</h3>
+    <div class="pct-row">
+      <div class="field">
+        <label>% vers patrimoine</label>
+        <input type="number" id="setPctPatrimoine">
+      </div>
+      <div class="field">
+        <label>% vers dette</label>
+        <input type="number" id="setPctDette">
+      </div>
+    </div>
+    <div class="pct-readout">Le reste part automatiquement en disponible : <b id="pctDispoOut">50%</b>. Ces pourcentages ne sont que des valeurs de départ, modifiables à chaque revenu saisi.</div>
+
+    <h3>Patrimoine</h3>
+    <div class="field">
+      <label>Charges fixes mensuelles (SAR)</label>
+      <input type="number" id="setFixed">
+      <div class="hint">Sert à calculer ton tampon de sécurité cible</div>
+    </div>
+    <div class="field">
+      <label>Tampon cible (mois de charges fixes)</label>
+      <input type="number" id="setBufferMonths">
+    </div>
+
+    <h3>Dette</h3>
+    <div class="field">
+      <label>Objectif de remboursement total (SAR)</label>
+      <input type="number" id="setDebtTarget">
+      <div class="hint">Sert à afficher ta progression de remboursement</div>
+    </div>
+
+    <h3>Alertes de dépense</h3>
+    <div class="field">
+      <label>Seuil bas (SAR)</label>
+      <input type="number" id="setLow">
+    </div>
+    <div class="field">
+      <label>Seuil haut (SAR)</label>
+      <input type="number" id="setHigh">
+    </div>
+
+    <h3>Solde de départ</h3>
+    <div class="field">
+      <label>Solde disponible de départ (SAR)</label>
+      <input type="number" id="setStart">
+      <div class="hint">Solde au moment où tu as commencé à utiliser l'app</div>
+    </div>
+
+    <h3>Personnes du foyer</h3>
+    <div class="field">
+      <label>Personne 1</label>
+      <input type="text" id="setPerson1">
+    </div>
+    <div class="field">
+      <label>Personne 2</label>
+      <input type="text" id="setPerson2">
+    </div>
+
+    <h3>Catégories</h3>
+    <div class="cat-type-toggle" id="catTypeToggle"></div>
+    <div class="chips" id="catList"></div>
+    <div class="cat-add-row">
+      <input type="text" class="note-input" id="catAddInput" placeholder="Nouvelle catégorie">
+      <button id="catAddBtn">Ajouter</button>
+    </div>
+
+    <h3>Sauvegarde manuelle</h3>
+    <div class="io-row">
+      <button id="exportBtn">Exporter (JSON)</button>
+      <button id="importBtn">Importer (JSON)</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json" style="display:none;">
+    <div class="hint" style="margin-top:6px;">Exporte régulièrement pour transférer tes données vers un autre appareil ou pour te prémunir d'une perte.</div>
+
+    <button class="panel-close" id="closePanel">Fermer</button>
+  </div>
+</div>
+
+<script src="storage.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
