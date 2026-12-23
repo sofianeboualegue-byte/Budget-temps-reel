@@ -1,9 +1,10 @@
-const CACHE_NAME = 'budget-temps-reel-v2';
+const CACHE_NAME = 'budget-temps-reel-v3';
 const ASSETS = [
   './',
   './index.html',
   './app.js',
   './storage.js',
+  './inbox.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -13,7 +14,7 @@ const ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS))
+      .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -27,7 +28,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const fetchPromise = fetch(event.request)

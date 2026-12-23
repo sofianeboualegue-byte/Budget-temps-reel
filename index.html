@@ -663,11 +663,19 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     <input type="file" id="importFile" accept="application/json" style="display:none;">
     <div class="hint" style="margin-top:6px;">Exporte régulièrement pour transférer tes données vers un autre appareil ou pour te prémunir d'une perte.</div>
 
+    <h3>Boîte de réception</h3>
+    <div class="hint" id="inboxStatus" style="margin-bottom:6px;"></div>
+    <div class="cat-add-row">
+      <input type="text" class="note-input" id="inboxCode" placeholder="Code de liaison" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
+      <button id="inboxPairBtn">Relier</button>
+    </div>
+
     <button class="panel-close" id="closePanel">Fermer</button>
   </div>
 </div>
 
 <script src="storage.js"></script>
+<script src="inbox.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

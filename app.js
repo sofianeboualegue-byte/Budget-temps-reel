@@ -845,6 +845,7 @@ function openSettings(){
   settingsCatType = 'expense';
   renderCatTypeToggle();
   renderCatList();
+  renderInboxStatus();
   document.getElementById('overlay').classList.add('show');
 }
 
@@ -942,6 +943,41 @@ async function importData(file){
   }
 }
 
+/* ---------- Boîte de réception ---------- */
+
+function renderInboxStatus(){
+  document.getElementById('inboxStatus').textContent = window.BudgetInbox.isPaired()
+    ? "Cet appareil est relié : les dépenses dictées arrivent à l'ouverture de l'app."
+    : 'Saisis le code reçu pour que les dépenses dictées arrivent sur cet appareil.';
+}
+
+function applyInbox(entries){
+  const added = window.BudgetInbox.merge(state, entries);
+  const ok = window.BudgetStorage.saveState(state);
+  render();
+  if(!ok) flashToast('Erreur de sauvegarde');
+  else if(added) flashToast(added===1 ? '1 dépense reçue' : `${added} dépenses reçues`);
+  return ok;
+}
+
+async function syncInbox(){
+  await window.BudgetInbox.sync(applyInbox);
+  renderInboxStatus();
+}
+
+async function pairInbox(){
+  const input = document.getElementById('inboxCode');
+  if(!input.value.trim()) return;
+  try{
+    await window.BudgetInbox.pair(input.value);
+    input.value = '';
+    flashToast('Appareil relié');
+    await syncInbox();
+  }catch(e){
+    flashToast(e.status===401 ? 'Code invalide ou expiré' : 'Connexion impossible');
+  }
+}
+
 document.querySelectorAll('#typeToggle button').forEach(b=>{
   b.onclick = ()=>setType(b.dataset.type);
 });
@@ -973,6 +1009,9 @@ document.getElementById('importFile').onchange = (e)=>{
   if(file) importData(file);
   e.target.value = '';
 };
+document.getElementById('inboxPairBtn').onclick = pairInbox;
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) syncInbox(); });
+window.addEventListener('online', syncInbox);
 document.getElementById('reviewDoneBtn').onclick = ()=>{
   state.lastReviewed = new Date().toISOString();
   saveState();
@@ -990,4 +1029,5 @@ if('serviceWorker' in navigator){
   setType('expense');
   setView('dashboard');
   render();
+  syncInbox();
 })();
